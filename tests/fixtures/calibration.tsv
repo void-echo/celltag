@@ -1,0 +1,2 @@
+acc	cset	true_ref	n_true	llr_true	llr_true_per_site	best	best_is_true_group	llr_best	loo_best	llr_loo	n_loo	swap0	swap1	swap2	llr_swap0	llr_swap1	llr_swap2	n_swap0	n_swap1	n_swap2
+SRR10985233	POS	CVCL_1913	15615	6440.340686908977	0.4124457692544974	CVCL_1913	1	6440.340686908977	CVCL_0588	-2979.8029643405	3532	CVCL_1649	CVCL_0007	CVCL_0186	-11486.0570297212	-11532.645439611377	-9611.857237587472	13764	14527	11816
