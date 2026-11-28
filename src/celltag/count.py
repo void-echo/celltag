@@ -285,7 +285,8 @@ def count_run(*, panel_path, fasta, output, sra=None, fastq=None, bam=None, inde
                     commands.append([sys.executable, "-m", "celltag.qc",
                                      "--tee-species", str(species_json), "--markers", str(marker_path)])
             if not bam:
-                commands.append(["minimap2", "-ax", "splice:sr", "-t", str(threads),
+                seed_args = [] if index else ["-k", "14", "-w", "5"]
+                commands.append(["minimap2", "-ax", "splice:sr", *seed_args, "-t", str(threads),
                                  "--secondary=no", align_ref, *(["-"] if sra and not sample_segments else reads)])
             if tags:
                 commands.append([sys.executable, "-m", "celltag.segments", *tags])

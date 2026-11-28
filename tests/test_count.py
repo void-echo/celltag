@@ -2,15 +2,16 @@ import io
 import json
 import sys
 from contextlib import contextmanager
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 import numpy as np
 import pytest
 
-from celltag import rangeproxy, segments
+from celltag import count as count_mod, rangeproxy, segments
 from celltag.cli import main
-from celltag.count import pack_ad, pipeline
-from celltag.formats import Panel
+from celltag.count import count_run, pack_ad, pipeline
+from celltag.formats import Panel, save_npz
 
 
 @pytest.mark.parametrize(("source", "required"), [
@@ -158,3 +159,36 @@ def test_remote_segments_select_proxy_and_spot_budget(tmp_path, monkeypatch, csr
     assert len(refs) == int(csra and not has_cache)
     assert fetched == [(start, end) for _, start, end in segments.spot_ranges(1003, 200)]
     assert path.read_bytes().count(b"@s") == len(tags) == 10
+
+
+@pytest.mark.parametrize("use_index", [False, True])
+def test_count_run_passes_short_seed_for_fasta_and_omits_for_prebuilt_index(tmp_path, monkeypatch, use_index):
+    fasta = tmp_path / "ref.fa"
+    fasta.write_text(">chr1\nACGTACGT\n", encoding="ascii")
+    Path(f"{fasta}.fai").write_text("chr1\t8\t6\t8\t9\n", encoding="ascii")
+    fq = tmp_path / "reads.fq"
+    fq.write_text("@r1\nACGT\n+\n!!!!\n", encoding="ascii")
+    mmi = tmp_path / "ref.mmi"
+    mmi.write_bytes(b"MMI\x02")
+    panel_path = tmp_path / "panel.npz"
+    save_npz(panel_path, key=(1 << 29) + np.array([2], dtype=np.int64), af=np.array([0.5]))
+
+    seen = []
+
+    def fake_pipeline(commands, work, consume=None):
+        seen.append(commands)
+        if consume is not None:
+            return consume([b"chr1\t2\t4,1\n"])
+        return None
+
+    monkeypatch.setattr(count_mod, "require_tools", lambda *args, **kwargs: None)
+    monkeypatch.setattr(count_mod, "pipeline", fake_pipeline)
+    out = tmp_path / "out.npz"
+    count_run(panel_path=panel_path, fasta=fasta, output=out, fastq=[fq],
+              index=mmi if use_index else None, threads=2, enable_species_screen=False)
+    mm2_cmd = seen[0][0]
+    if use_index:
+        assert mm2_cmd == ["minimap2", "-ax", "splice:sr", "-t", "2", "--secondary=no", mmi.resolve(), fq.resolve()]
+    else:
+        assert mm2_cmd == ["minimap2", "-ax", "splice:sr", "-k", "14", "-w", "5", "-t", "2", "--secondary=no",
+                           fasta.resolve(), fq.resolve()]

@@ -70,7 +70,7 @@ With GRCh38 inputs, use `--assembly GRCh38` for counting, scoring and mixture
 estimation. Counts from either assembly use the same panel column indices.
 `--sites FILE` accepts a two-column CHROM/POS target table for the chosen
 assembly. `--index FILE` accepts a matching minimap2 index, built with
-`minimap2 -x splice:sr -d reference.mmi reference.fa` for RNA reads.
+`minimap2 -x splice:sr -k 14 -w 5 -d reference.mmi reference.fa` for RNA reads.
 
 Run the species screen on its own with:
 
